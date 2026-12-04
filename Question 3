@@ -1,0 +1,199 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+from tkinter import Tk, filedialog
+
+
+def analyze_cyclist_crashes():
+
+    # Select the CSV file
+    root = Tk()
+    root.withdraw()
+
+    filepath = filedialog.askopenfilename(
+        title="Select NYC Motor Vehicle Collision CSV",
+        filetypes=[("CSV files", "*.csv"), ("All files", "*.*")]
+    )
+
+    root.destroy()
+
+    if not filepath:
+        print("No file selected. Analysis cancelled.")
+        return None
+
+    print("\nSelected file:", filepath)
+    print("Starting NYC cyclist crash analysis...")
+
+    # Define the required columns
+    
+    required_columns = [
+        "BOROUGH",
+        "NUMBER OF CYCLIST INJURED",
+        "NUMBER OF CYCLIST KILLED"
+    ]
+
+    boroughs = [
+        "BRONX",
+        "BROOKLYN",
+        "MANHATTAN",
+        "QUEENS",
+        "STATEN ISLAND"
+    ]
+
+    # Running totals
+    fatal_crashes_by_borough = pd.Series(0, index=boroughs, dtype=int)
+    total_cyclist_deaths = 0
+    total_injury_only_crashes = 0
+
+    # Read the CSV in chunks
+    
+
+    chunk_size = 250000
+
+    for chunk in pd.read_csv(
+        filepath,
+        usecols=required_columns,
+        chunksize=chunk_size,
+        low_memory=False
+    ):
+
+        # Clean borough names
+        chunk["BOROUGH"] = (
+            chunk["BOROUGH"]
+            .astype("string")
+            .str.strip()
+            .str.upper()
+        )
+
+        # Convert casualty columns to numbers
+        chunk["NUMBER OF CYCLIST INJURED"] = pd.to_numeric(
+            chunk["NUMBER OF CYCLIST INJURED"],
+            errors="coerce"
+        ).fillna(0)
+
+        chunk["NUMBER OF CYCLIST KILLED"] = pd.to_numeric(
+            chunk["NUMBER OF CYCLIST KILLED"],
+            errors="coerce"
+        ).fillna(0)
+
+        # Keep records with a recognized NYC borough
+        chunk = chunk[chunk["BOROUGH"].isin(boroughs)]
+
+        # Identify fatal cyclist crashes
+        
+
+        fatal_crashes = chunk[
+            chunk["NUMBER OF CYCLIST KILLED"] > 0
+        ]
+
+        # Count fatal crashes by borough
+        fatal_counts = fatal_crashes["BOROUGH"].value_counts()
+
+        fatal_crashes_by_borough = (
+            fatal_crashes_by_borough.add(
+                fatal_counts, fill_value=0
+            )
+        )
+
+        # Calculate total cyclist deaths
+
+        total_cyclist_deaths += int(
+            fatal_crashes["NUMBER OF CYCLIST KILLED"].sum()
+        )
+
+        # Identify injury-only cyclist crashes
+
+        injury_only = chunk[
+            (chunk["NUMBER OF CYCLIST INJURED"] > 0) &
+            (chunk["NUMBER OF CYCLIST KILLED"] == 0)
+        ]
+
+        total_injury_only_crashes += len(injury_only)
+
+    # Rank boroughs
+
+    fatal_crashes_by_borough = (
+        fatal_crashes_by_borough.astype(int)
+        .sort_values(ascending=False)
+    )
+
+    top_five = fatal_crashes_by_borough.head(5)
+
+    # Display the three outputs
+    
+    print("\n" + "=" * 55)
+    print("NYC MOTOR VEHICLE CYCLIST CRASH ANALYSIS")
+    print("=" * 55)
+
+    print("\nQUESTION 1: TOP FIVE BOROUGHS")
+    print("Number of fatal cyclist crashes by borough:\n")
+
+    print(top_five.to_string())
+
+    print("\nQUESTION 2: TOTAL CYCLIST DEATHS")
+    print(total_cyclist_deaths)
+
+    print("\nQUESTION 3: CYCLIST CRASHES RESULTING IN INJURIES ONLY")
+    print(total_injury_only_crashes)
+
+    # Identify maximum and minimum cyclist fatal crashes
+
+    highest_borough = fatal_crashes_by_borough.idxmax()
+    highest_value = fatal_crashes_by_borough.max()
+
+    lowest_borough = fatal_crashes_by_borough.idxmin()
+    lowest_value = fatal_crashes_by_borough.min()
+
+    print("\nMAXIMUM FATAL CYCLIST CRASHES:")
+    print(highest_borough, "-", highest_value)
+
+    print("\nMINIMUM FATAL CYCLIST CRASHES:")
+    print(lowest_borough, "-", lowest_value)
+
+    # GRAPH 1 of all five boroughs based of fatal crashes
+
+    plt.figure(figsize=(10, 6))
+
+    top_five.plot(kind="bar")
+
+    plt.title("Fatal Cyclist Crashes by NYC Borough")
+    plt.xlabel("NYC Borough")
+    plt.ylabel("Number of Fatal Cyclist Crashes")
+    plt.xticks(rotation=35)
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+
+    plt.savefig("fatal_cyclist_crashes_by_borough.png", dpi=300)
+    plt.show()
+
+    # GRAPH 2 of Maximum vs. Minimum
+
+    comparison = pd.Series({
+        highest_borough: highest_value,
+        lowest_borough: lowest_value
+    })
+
+    plt.figure(figsize=(8, 5))
+
+    comparison.plot(kind="bar")
+
+    plt.title("Maximum vs. Minimum Fatal Cyclist Crashes")
+    plt.xlabel("NYC Borough")
+    plt.ylabel("Number of Fatal Cyclist Crashes")
+    plt.xticks(rotation=0)
+    plt.grid(axis="y", alpha=0.3)
+    plt.tight_layout()
+
+    plt.savefig("maximum_minimum_fatal_cyclist_crashes.png", dpi=300)
+    plt.show()
+
+    # Return the three outputs
+
+    return (
+        top_five,
+        total_cyclist_deaths,
+        total_injury_only_crashes
+    )
+
+if __name__ == "__main__":
+
+    results = analyze_cyclist_crashes()

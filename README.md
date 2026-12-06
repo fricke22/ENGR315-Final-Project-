@@ -6,7 +6,7 @@ Area of interest and motivation: All three of us have an interest in civil engin
 
 Dataset name and public download URL: Motor Vehicle Collisions – Crashes (NYC Open Data) https://catalog.data.gov/dataset/motor-vehicle-collisions-crashes
 
-Dataset origin and collection: (Who collected it, how and why it was collected, date range, number of observations, and file type/size.) This was collected by the City of New York and was a combination of all police reports filed from the city that resulted in an injury, a death, or damage over $1,000. This data set was published in 2021 and was updated on July 31, 2026. It can be downloaded as a CSV, JSON, or XML. The data set contains over 1,00,000 data points, going back to 2017.
+Dataset origin and collection: (Who collected it, how and why it was collected, date range, number of observations, and file type/size.) This was collected by the City of New York and was a combination of all police reports filed from the city that resulted in an injury, a death, or damage over $1,000. This data set was published in 2021 and was updated on July 31, 2026. It can be downloaded as a CSV, JSON, or XML. The data set contains over 1,000,000 data points, going back to 2017.
 
 Relevant data: Data includes the date the crashes occurred, the time the crash occurred, the zip, latitude, longitude, what street it was on and the cross street, number of people in the accident, number of injuries, number of fatalities, the contributing factor, the collision ID, and the vehicle types. The data set is comprehensive and allows us to answer a wide range of questions
 
@@ -37,6 +37,30 @@ SECOND MOST CRASHES Intersection: Flatbush Avenue Extension and Tillary Street B
 CONCLUSIONS: Question 1: The results show that time of day was the contributing factor towards the number of crashes; the greatest amount of crashes occurred during a high-traffic time, during the afternoon rush hour. We can also see that the most fatal crashes occurred in the evening, which makes sense due to high amounts of traffic plus potentially people running late. The greatest percentage, however, occurred in the early morning around 4 am, potentially being related to drunk driving.
 
 Question 2: Based on our analysis, the intersection of Major Deegan Expressway and West Fordham Road in the Bronx experienced the highest number of recorded crashes, with 547. The Bronx also contained three of the top 10 intersections with the most crashes, while Brooklyn contained three, Manhattan contained two, and Queens contained one. This suggests that several intersections in the Bronx and Brooklyn experience particularly high crash frequencies. We originally expected intersections with higher average daily traffic to experience more crashes. However, because the dataset did not include average daily traffic (ADT), we could not determine which intersection had the highest crash rate relative to traffic volume. Additional traffic data would be needed to fully answer our original question and determine whether the intersections with the most crashes are also the most dangerous relative to the number of vehicles traveling through them.
+
+Question 3: The Python uses panda and matplotlib to import, process and analyze the New York City motor vehicle collision data to identify patterns in cyclist crashes across the five boroughs: Bronx, Brooklyn, Manhattan, Queens, and Staten Island. The primary objective is to determine which borough experiences the highest number of fatal cyclist crashes, calculate the total number of cyclist deaths, and identify the number of crashes that resulted in cyclist injuries without fatalities. The program was able to filter and identify the crashes involving cyclist fatalities (deaths greater than zero) and injury-only crashes (injuries greater than zero and deaths equal to zero), the program was also able to rank boroughs according to fatal cyclist crashes, extracts the five boroughs for comparison and identify the boroughs with the highest and lowest fatal crash totals.
+
+Total Number of Fatal Cyclist crashes by boroughs:
+BROOKLYN         77
+MANHATTAN        46
+QUEENS           44
+BRONX            29
+STATEN ISLAND     4
+
+TOTAL CYCLIST DEATHS
+201
+
+CYCLIST CRASHES RESULTING IN INJURIES ONLY
+54638
+
+MAXIMUM FATAL CYCLIST CRASHES:
+BROOKLYN - 77
+
+MINIMUM FATAL CYCLIST CRASHES:
+STATEN ISLAND - 4
+
+Conclusion question 3: As seen above the program successfully analyzes NYC motor vehicle collision data to identify cyclist fatalities and injury-only crashes across the five boroughs. By using Python functions such as Pandas and Matplotlib, the program efficiently processes a large dataset, calculates the required statistics, ranks boroughs, and presents the findings through graphical comparisons, which provides insight into the distribution of cyclist crashes across NYC boroughs. As anticipated, the two boroughs with the most crashes are the two most common and busy boroughs (Brooklyn and Manhattan), with more traffic activities, congested intersection, limited and narrow spaces, population density and bicycle usage in NYC.    
+
 
 ACTIONS THAT NEED TO BE COMPLETED:
 

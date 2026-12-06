@@ -288,7 +288,34 @@ We used Matplotlib to generate three figures displaying the traffic-normalized c
 
 ### Question 3:
 
-Results to be added following completion of the cyclist-related crash analysis.
+The Python uses panda and matplotlib to import, process and analyze the New York City motor vehicle collision data to identify patterns in cyclist crashes across the five boroughs: Bronx, Brooklyn, Manhattan, Queens, and Staten Island. The primary objective is to determine which borough experiences the highest number of fatal cyclist crashes, calculate the total number of cyclist deaths, and identify the number of crashes that resulted in cyclist injuries without fatalities. The program was able to filter and identify the crashes involving cyclist fatalities (deaths greater than zero) and injury-only crashes (injuries greater than zero and deaths equal to zero), the program was also able to rank boroughs according to fatal cyclist crashes, extracts the five boroughs for comparison and identify the boroughs with the highest and lowest fatal crash totals.
+
+RESULTS ARE AS FOLLOWS 
+
+TOTAL NUMBER OF FATAL CYCLIST CRASHES BY BOROUGHS:
+
+BROOKLYN         77
+MANHATTAN        46
+QUEENS           44
+BRONX            29
+STATEN ISLAND     4
+
+TOTAL CYCLIST CARSHES THAT LED TO DEATHS
+
+201
+
+CYCLIST CRASHES RESULTING IN INJURIES ONLY
+
+54638
+
+BOROUGH WITH THE MAXIMUM FATAL CYCLIST CRASHES:
+
+BROOKLYN - 77
+
+BOROUGH WITH THE MINIMUM FATAL CYCLIST CRASHES:
+
+STATEN ISLAND - 4
+
 
 ## CONCLUSIONS:
 
@@ -314,7 +341,7 @@ Due to these limitations, the results should be considered approximate represent
 
 ### Question 3:
 
-Conclusions to be added following completion of the cyclist-related crash analysis.
+As seen above the program successfully analyzes NYC motor vehicle collision data to identify cyclist fatalities and injury-only crashes across the five boroughs. By using Python functions such as Pandas and Matplotlib, the program efficiently processes a large dataset, calculates the required statistics, ranks boroughs, and presents the findings through graphical comparisons, which provides insight into the distribution of cyclist crashes across NYC boroughs. As anticipated, the two boroughs with the most crashes are the two most common and busy boroughs (Brooklyn and Manhattan), with more traffic activities, congested intersections, limited and narrow spaces, population density and bicycle usage in NYC. 
 
 ## ACTIONS THAT NEED TO BE COMPLETED:
 

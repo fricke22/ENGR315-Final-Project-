@@ -318,16 +318,6 @@ Conclusions to be added following completion of the cyclist-related crash analys
 
 ## ACTIONS THAT NEED TO BE COMPLETED:
 
-### Question 2:
-
-The primary analysis for Question 2 has been completed. We successfully located and downloaded a traffic volume dataset for New York City, matched estimated traffic volumes with intersections identified in the crash dataset, and calculated crash frequencies relative to estimated traffic exposure. We also performed a sensitivity analysis and multivariate linear regression to evaluate the relationship between traffic volume, borough, and crash frequency.
-
-Future improvements could include correcting the reporting discrepancies between the filtered and unfiltered results, improving the intersection matching process, obtaining more comprehensive traffic volume measurements, and incorporating additional independent variables into the regression model. These improvements could increase the accuracy of the estimated traffic exposure and provide a more reliable representation of intersection safety throughout New York City.
-
-### Question 3:
-
-Complete the cyclist-related injury and fatality analysis, compare the results across the five boroughs, generate the corresponding visualizations, and update the results and conclusions based on the findings.
-
 ## REFERENCES:
 
 NYC Open Data. Motor Vehicle Collisions – Crashes.  

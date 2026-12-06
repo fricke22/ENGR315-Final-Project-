@@ -1,197 +1,366 @@
-
 """
-Question 2: Intersection crash counts normalized by annual average daily traffic.
+Question 2: Intersection crash counts normalized by estimated average daily traffic.
 """
-
 # Import libraries for file paths, data analysis, and plotting
 from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
-
+import numpy as np
 # Identify the folder containing this Python script
 BASE = Path(__file__).resolve().parent
-
-# Load the NYC collision dataset from the data folder in the GitHub repository
-DATA = BASE / 'data' / 'Motor_Vehicle_Collisions.csv'
-
-# Set the location of the average daily traffic dataset
-ADT_FILE = BASE / 'data' / 'traffic_data.csv'
-
+# Identify the local downloads folder
+DOWNLOADS = Path.home() / 'Downloads'
+# Load the NYC collision dataset from the downloads folder
+DATA = DOWNLOADS / 'Motor_Vehicle_Collisions.csv'
+# Load the traffic volume dataset from the downloads folder
+ADT_FILE = DOWNLOADS / 'traffic_data.csv'
 # Set the folder where generated graphs will be saved
 OUT = BASE / 'figures'
-
 # Create the figures folder if it does not already exist
 OUT.mkdir(exist_ok=True)
-
 # Check that the collision dataset exists before running the analysis
 if not DATA.exists():
-    raise FileNotFoundError(
-        f"Dataset not found at: {DATA}\n"
-        "Place Motor_Vehicle_Collisions.csv inside the data folder."
-    )
-
-# Print the dataset location to confirm it was found
-print("Dataset found:", DATA)
-
+    raise FileNotFoundError(f'Dataset not found at: {DATA}')
+# Check that the traffic dataset exists before running the analysis
+if not ADT_FILE.exists():
+    raise FileNotFoundError(f'Traffic dataset not found at: {ADT_FILE}')
 # Define a function to standardize street names for accurate comparisons
 def normalize(s):
     # Make street names consistent by removing extra spaces and capitalizing text
-    return s.astype('string').str.upper().str.strip().str.replace(r'\s+', ' ', regex=True)
-
+    s = s.astype('string').str.upper().str.strip().str.replace(r'\s+', ' ', regex=True)
+    # Define common street name abbreviations
+    abbreviations = {
+        'AV': 'AVENUE',
+        'AVE': 'AVENUE',
+        'ST': 'STREET',
+        'BLVD': 'BOULEVARD',
+        'RD': 'ROAD',
+        'PL': 'PLACE',
+        'DR': 'DRIVE',
+        'PKWY': 'PARKWAY',
+        'EXPY': 'EXPRESSWAY',
+        'HWY': 'HIGHWAY',
+        'CT': 'COURT',
+        'LN': 'LANE',
+        'N': 'NORTH',
+        'S': 'SOUTH',
+        'E': 'EAST',
+        'W': 'WEST'
+    }
+    # Replace street abbreviations with their full names
+    for short, full in abbreviations.items():
+        s = s.str.replace(r'\b' + short + r'\b', full, regex=True)
+    # Remove ordinal endings from numbered streets
+    s = s.str.replace(r'\b(\d+)(ST|ND|RD|TH)\b', r'\1', regex=True)
+    # Return the standardized street names
+    return s
+# Define a function to process the raw traffic volume dataset
+def process_traffic_data(traffic, start_date, end_date):
+    # Standardize the traffic dataset column names
+    traffic.columns = traffic.columns.str.upper().str.strip()
+    # Identify the required columns from the raw traffic dataset
+    required = {'BORO', 'STREET', 'FROMST', 'TOST', 'VOL', 'YR', 'M', 'D', 'HH', 'MM', 'DIRECTION', 'SEGMENTID'}
+    # Check that all required columns are present
+    if not required.issubset(traffic.columns):
+        raise ValueError(f'Missing traffic columns: {required - set(traffic.columns)}')
+    # Rename columns to match the collision dataset
+    traffic = traffic.rename(columns={'BORO': 'BOROUGH', 'STREET': 'ON STREET NAME'})
+    # Standardize borough and street names for accurate comparisons
+    for c in ['BOROUGH', 'ON STREET NAME', 'FROMST', 'TOST']:
+        traffic[c] = normalize(traffic[c])
+    # Standardize traffic direction names
+    traffic['DIRECTION'] = traffic['DIRECTION'].astype('string').str.upper().str.strip()
+    # Convert traffic volumes into numerical values
+    traffic['VOL'] = pd.to_numeric(traffic['VOL'], errors='coerce')
+    # Convert date and time columns into numerical values
+    for c in ['YR', 'M', 'D', 'HH', 'MM']:
+        traffic[c] = pd.to_numeric(traffic[c], errors='coerce')
+    # Combine the year, month, and day into a single date column
+    traffic['DATE'] = pd.to_datetime(traffic[['YR', 'M', 'D']].rename(columns={'YR': 'year', 'M': 'month', 'D': 'day'}), errors='coerce')
+    # Restrict traffic measurements to the crash study period
+    traffic = traffic[(traffic['DATE'] >= start_date) & (traffic['DATE'] <= end_date)].copy()
+    # Remove rows missing important traffic measurement information
+    traffic = traffic.dropna(subset=['VOL', 'DATE', 'BOROUGH', 'ON STREET NAME', 'FROMST', 'TOST', 'SEGMENTID', 'DIRECTION', 'HH', 'MM'])
+    # Keep valid traffic volumes and 15-minute measurement intervals
+    traffic = traffic[(traffic['VOL'] >= 0) & (traffic['HH'].isin(range(24))) & (traffic['MM'].isin([0, 15, 30, 45]))]
+    # Calculate the measurement time in minutes after midnight
+    traffic['TIME'] = traffic['HH'] * 60 + traffic['MM']
+    # Print the total number of usable traffic measurements
+    print(f'\nUsable traffic measurements: {len(traffic):,}')
+    # Identify the columns used to group traffic measurements
+    segment_keys = ['BOROUGH', 'SEGMENTID', 'ON STREET NAME', 'FROMST', 'TOST', 'DIRECTION']
+    # Average repeated measurements of the same traffic interval
+    intervals = traffic.groupby(segment_keys + ['DATE', 'TIME'])['VOL'].mean().reset_index()
+    # Calculate the total traffic volume measured each day
+    daily = intervals.groupby(segment_keys + ['DATE']).agg(DAILY_VOLUME=('VOL', 'sum'), INTERVALS=('TIME', 'nunique')).reset_index()
+    # Keep only complete days containing all 96 measurement intervals
+    daily = daily[daily['INTERVALS'] == 96]
+    # Print the number of complete directional traffic measurement days
+    print(f'Complete traffic measurement days: {len(daily):,}')
+    # Check that complete traffic measurement days were identified
+    if daily.empty:
+        raise ValueError('No complete 24-hour traffic measurement days were found.')
+    # Calculate average daily traffic for each road segment and direction
+    segment_adt = daily.groupby(segment_keys)['DAILY_VOLUME'].mean().reset_index(name='ADT')
+    # Associate each road segment with its starting intersection
+    from_intersections = segment_adt.rename(columns={'FROMST': 'CROSS STREET NAME'})
+    # Associate each road segment with its ending intersection
+    to_intersections = segment_adt.rename(columns={'TOST': 'CROSS STREET NAME'})
+    # Identify the columns needed for intersection matching
+    columns = ['BOROUGH', 'SEGMENTID', 'DIRECTION', 'ON STREET NAME', 'CROSS STREET NAME', 'ADT']
+    # Combine both endpoints of each road segment
+    intersections = pd.concat([from_intersections[columns], to_intersections[columns]], ignore_index=True)
+    # Organize intersection street names to prevent counting the same intersection twice
+    a = intersections['ON STREET NAME'].copy()
+    b = intersections['CROSS STREET NAME'].copy()
+    # Determine whether the street names need to be swapped alphabetically
+    swap = a > b
+    # Assign consistent names to the two streets at each intersection
+    intersections['STREET_A'] = a.where(~swap, b)
+    intersections['STREET_B'] = b.where(~swap, a)
+    # Remove records where both street names are identical
+    intersections = intersections[intersections['STREET_A'] != intersections['STREET_B']]
+    # Identify the columns used to match intersections between datasets
+    keys = ['BOROUGH', 'STREET_A', 'STREET_B']
+    # Average duplicate segment and direction estimates
+    intersections = intersections.groupby(keys + ['SEGMENTID', 'DIRECTION'])['ADT'].mean().reset_index()
+    # Combine directional traffic volumes for each road segment
+    segment_totals = intersections.groupby(keys + ['SEGMENTID'])['ADT'].sum().reset_index()
+    # Estimate intersection traffic exposure using average adjacent segment traffic
+    intersection_adt = segment_totals.groupby(keys)['ADT'].mean().reset_index()
+    # Keep only intersections with positive estimated traffic volumes
+    intersection_adt = intersection_adt[intersection_adt['ADT'] > 0]
+    # Print the number of intersections with estimated traffic volumes
+    print(f'Intersections with estimated ADT: {len(intersection_adt):,}')
+    # Save the processed traffic dataset for future analysis
+    intersection_adt.to_csv(OUT / 'processed_traffic_data.csv', index=False)
+    # Return the processed traffic dataset
+    return intersection_adt
+# Define a function to perform multivariate linear regression
+def multivariate_regression(merged):
+    # Convert borough names into numerical values using one-hot encoding
+    borough_columns = pd.get_dummies(merged['BOROUGH'], prefix='BOROUGH', drop_first=True, dtype=int)
+    # Combine ADT and borough columns as regression inputs
+    inputs = pd.concat([merged[['ADT']], borough_columns], axis=1)
+    # Save the names of the independent variables
+    input_names = inputs.columns.tolist()
+    # Convert the input variables into a NumPy array
+    inputs = inputs.to_numpy(dtype=float)
+    # Set actual crash counts as the output variable
+    y = merged['CRASHES'].to_numpy(dtype=float)
+    # Build the matrix with a column of ones for the intercept
+    X = np.column_stack([np.ones(len(merged)), inputs])
+    # Calculate regression weights using least squares
+    b, residual_sum, rank, sv = np.linalg.lstsq(X, y, rcond=None)
+    # Calculate predicted crash counts
+    predicted = X @ b
+    # Calculate residuals between actual and predicted crash counts
+    residuals = y - predicted
+    # Calculate the sum of squared residuals
+    ss_residual = np.sum(residuals ** 2)
+    # Calculate the total sum of squares
+    ss_total = np.sum((y - np.mean(y)) ** 2)
+    # Calculate R-squared to determine how well the regression model fits the data
+    r_squared = 1 - ss_residual / ss_total if ss_total > 0 else np.nan
+    # Calculate the root mean squared error
+    rmse = np.sqrt(np.mean(residuals ** 2))
+    # Print the multivariate linear regression results
+    print('\nMultivariate Linear Regression Results:')
+    # Print the regression weight for each independent variable
+    for name, weight in zip(['Intercept'] + input_names, b):
+        print(f'{name}: {weight:.6f}')
+    # Print the R-squared and root mean squared error values
+    print(f'R-squared: {r_squared:.4f}')
+    print(f'RMSE: {rmse:.4f}')
+    # Check whether the regression coefficients can be uniquely determined
+    if rank < X.shape[1]:
+        print('Warning: Regression matrix is rank deficient.')
+    # Calculate the mean and standard deviation of each input variable
+    means = inputs.mean(axis=0)
+    spreads = inputs.std(axis=0)
+    # Remove constant input variables from the standardized regression
+    valid = spreads > 0
+    # Standardize the input variables using z-scores
+    z_inputs = (inputs[:, valid] - means[valid]) / spreads[valid]
+    # Build the standardized regression matrix
+    X_standardized = np.column_stack([np.ones(len(merged)), z_inputs])
+    # Calculate the standardized regression weights
+    b_standardized = np.linalg.lstsq(X_standardized, y, rcond=None)[0]
+    # Identify the names of the standardized input variables
+    standardized_names = np.array(input_names)[valid]
+    # Print the standardized regression weights
+    print('\nStandardized Regression Weights:')
+    for name, weight in zip(standardized_names, b_standardized[1:]):
+        print(f'{name}: {weight:.4f}')
+    # Add predicted crashes and residuals to the dataset
+    merged['PREDICTED_CRASHES'] = predicted
+    merged['RESIDUALS'] = residuals
+    # Create a scatter plot comparing predicted and actual crash counts
+    plt.figure(figsize=(8, 6))
+    plt.scatter(predicted, y, alpha=0.5)
+    # Determine the minimum and maximum values for the reference line
+    minimum = min(predicted.min(), y.min())
+    maximum = max(predicted.max(), y.max())
+    # Create a reference line representing perfect predictions
+    plt.plot([minimum, maximum], [minimum, maximum], 'r--', label='Perfect Prediction')
+    # Add axis labels and a graph title
+    plt.xlabel('Predicted Crash Count')
+    plt.ylabel('Actual Crash Count')
+    plt.title(f'Multivariate Regression (R² = {r_squared:.3f})')
+    # Add a legend and grid lines
+    plt.legend()
+    plt.grid(alpha=0.25)
+    # Adjust the graph layout
+    plt.tight_layout()
+    # Save the regression graph to the figures folder
+    plt.savefig(OUT / 'question2_regression.png', dpi=180)
+    # Create a bar chart comparing standardized regression weights
+    if len(standardized_names) > 0:
+        plt.figure(figsize=(10, 6))
+        plt.barh(standardized_names, b_standardized[1:])
+        # Add axis labels and a graph title
+        plt.xlabel('Change in predicted crashes per standard deviation')
+        plt.ylabel('Input Variable')
+        plt.title('Standardized Multivariate Regression Weights')
+        # Add a reference line at zero
+        plt.axvline(0, color='black', linewidth=0.8)
+        # Add grid lines and adjust the graph layout
+        plt.grid(axis='x', alpha=0.25)
+        plt.tight_layout()
+        # Save the standardized regression weights graph
+        plt.savefig(OUT / 'question2_regression_weights.png', dpi=180)
+    # Return the dataset containing predicted crashes and residuals
+    return merged
 # Define the main function to perform the analysis
 def main():
-
     # Identify the columns needed from the crash dataset
     cols = {'BOROUGH', 'ON STREET NAME', 'CROSS STREET NAME', 'CRASH DATE'}
-
     # Load only the required columns to reduce memory usage
     df = pd.read_csv(DATA, usecols=lambda c: c.upper().strip() in cols, low_memory=False)
-
     # Make all column names uppercase and remove extra spaces
     df.columns = df.columns.str.upper().str.strip()
-
     # Check that all required columns are present
     if not cols.issubset(df.columns):
         raise ValueError(f'Missing crash columns: {cols - set(df.columns)}')
-
     # Standardize borough and street names for accurate comparisons
     for c in ['BOROUGH', 'ON STREET NAME', 'CROSS STREET NAME']:
         df[c] = normalize(df[c])
-
     # Convert crash dates into datetime format
     df['CRASH DATE'] = pd.to_datetime(df['CRASH DATE'], errors='coerce')
-
     # Remove rows missing important location or date information
     df = df.dropna(subset=['BOROUGH', 'ON STREET NAME', 'CROSS STREET NAME', 'CRASH DATE'])
-
     # Organize intersection street names to prevent counting the same intersection twice
     a = df['ON STREET NAME'].copy()
     b = df['CROSS STREET NAME'].copy()
-
     # Determine whether the street names need to be swapped alphabetically
     swap = a > b
-
     # Assign consistent names to the two streets at each intersection
     df['STREET_A'] = a.where(~swap, b)
     df['STREET_B'] = b.where(~swap, a)
-
     # Remove records where both street names are identical
     df = df[df['STREET_A'] != df['STREET_B']]
-
     # Group crashes by borough and intersection, then count the number of crashes
     counts = df.groupby(['BOROUGH', 'STREET_A', 'STREET_B']).size().rename('CRASHES').reset_index()
-
     # Print the total number of intersections identified
-    print(f'Intersections with usable crash records: {len(counts):,}')
-
+    print(f'\nIntersections with usable crash records: {len(counts):,}')
     # Print the 10 intersections with the highest number of crashes
     print('\nTop 10 intersections by crash count (not traffic-normalized):')
     print(counts.nlargest(10, 'CRASHES').to_string(index=False))
-
-    # Check whether the additional average daily traffic dataset exists
-    if not ADT_FILE.exists():
-        print('\nADT file missing: add data/traffic_data.csv to calculate traffic-normalized rates.')
-        print('Required columns: BOROUGH, ON STREET NAME, CROSS STREET NAME, ADT')
-        return
-
-    # Load the average daily traffic dataset
-    traffic = pd.read_csv(ADT_FILE)
-
-    # Standardize the ADT column names
-    traffic.columns = traffic.columns.str.upper().str.strip()
-
-    # Identify required columns in the ADT dataset
-    required = {'BOROUGH', 'ON STREET NAME', 'CROSS STREET NAME', 'ADT'}
-
-    # Check that all necessary ADT columns are present
-    if not required.issubset(traffic.columns):
-        raise ValueError(f'Missing ADT columns: {required - set(traffic.columns)}')
-
-    # Standardize borough and street names in the traffic dataset
-    for c in ['BOROUGH', 'ON STREET NAME', 'CROSS STREET NAME']:
-        traffic[c] = normalize(traffic[c])
-
-    # Organize ADT intersection names in the same order as the crash dataset
-    a = traffic['ON STREET NAME'].copy()
-    b = traffic['CROSS STREET NAME'].copy()
-    swap = a > b
-
-    # Assign consistent street names for matching intersections
-    traffic['STREET_A'] = a.where(~swap, b)
-    traffic['STREET_B'] = b.where(~swap, a)
-
-    # Convert ADT values into numbers and remove invalid values
-    traffic['ADT'] = pd.to_numeric(traffic['ADT'], errors='coerce')
-    traffic = traffic.dropna(subset=['ADT'])
-
-    # Keep only intersections with positive traffic volumes
-    traffic = traffic[traffic['ADT'] > 0]
-
+    # Identify the columns needed from the raw traffic dataset
+    traffic_cols = {'BORO', 'STREET', 'FROMST', 'TOST', 'VOL', 'YR', 'M', 'D', 'HH', 'MM', 'DIRECTION', 'SEGMENTID'}
+    # Load only the required traffic dataset columns to reduce memory usage
+    traffic = pd.read_csv(ADT_FILE, usecols=lambda c: c.upper().strip() in traffic_cols, low_memory=False)
+    # Identify the starting and ending dates of the crash dataset
+    start_date = df['CRASH DATE'].min()
+    end_date = df['CRASH DATE'].max()
+    # Process the raw traffic measurements into estimated ADT values
+    traffic = process_traffic_data(traffic, start_date, end_date)
     # Identify the columns used to match intersections between datasets
     keys = ['BOROUGH', 'STREET_A', 'STREET_B']
-
-    # Check for duplicate intersections in the ADT dataset
+    # Check for duplicate intersections in the processed ADT dataset
     if traffic.duplicated(keys).any():
-        raise ValueError('ADT data has duplicate intersection keys; resolve them before analysis.')
-
+        raise ValueError('ADT data has duplicate intersection keys.')
     # Combine crash counts with matching average daily traffic values
     merged = counts.merge(traffic[keys + ['ADT']], on=keys, how='inner', validate='one_to_one')
-
     # Stop if no matching intersections were found
     if merged.empty:
         print('No matching ADT intersections; check street naming and coverage.')
         return
+    # Calculate the percentage of crash intersections matched to traffic data
+    match_percentage = len(merged) / len(counts) * 100
+    # Identify the starting and ending dates of the crash dataset
+    start_date = df['CRASH DATE'].min()
+    end_date = df['CRASH DATE'].max()
 
+    # Calculate the number of days covered by the crash dataset
+    days = (end_date - start_date).days + 1
     # Calculate the approximate number of years covered by the crash dataset
-    # The ADT should represent the same time period for an accurate comparison
-    years = (df['CRASH DATE'].max() - df['CRASH DATE'].min()).days / 365.25
-
+    years = days / 365.25
     # Make sure the dataset covers more than one day
-    if years <= 0:
+    if days <= 1:
         raise ValueError('Study period must span multiple days.')
-
+    # Calculate the estimated number of vehicles over the study period
+    merged['ESTIMATED_VEHICLES'] = merged['ADT'] * days
     # Calculate crashes per million estimated vehicles using crash counts and ADT
-    merged['CRASHES_PER_MILLION_VEHICLES'] = merged['CRASHES'] / (merged['ADT'] * years * 365.25) * 1_000_000
+    merged['CRASHES_PER_MILLION_VEHICLES'] = merged['CRASHES'] / merged['ESTIMATED_VEHICLES'] * 1_000_000
+    # Define minimum ADT thresholds for sensitivity analysis
+    thresholds = [0, 100, 500, 1000]
+    # Perform sensitivity analysis for each minimum ADT threshold
+    for threshold in thresholds:
+        # Filter intersections based on the minimum ADT threshold
+        filtered = merged[merged['ADT'] >= threshold].copy()
+        # Print the minimum ADT threshold and remaining intersections
+        print(f'\nMinimum ADT: {threshold:,} vehicles per day')
+        print(f'Intersections remaining: {len(filtered):,}')
+        # Identify the top 10 intersections for each threshold
+        top_filtered = filtered.nlargest(10, 'CRASHES_PER_MILLION_VEHICLES')
+        if not top_filtered.empty:
+            print(f'Highest crashes per million estimated vehicles: {top_filtered.iloc[0]["CRASHES_PER_MILLION_VEHICLES"]:.3f}')
+        # Save the results for each minimum ADT threshold
+        top_filtered.to_csv(OUT / f'question2_ADT_{threshold}.csv', index=False)
 
     # Select the 10 intersections with the highest traffic-normalized crash frequency
     top = merged.nlargest(10, 'CRASHES_PER_MILLION_VEHICLES').copy()
 
+    # Define the minimum ADT based on sensitivity analysis
+    minimum_adt = 500
+    # Filter intersections before plotting and regression
+    merged = merged[merged['ADT'] >= minimum_adt].copy()
+
     # Print the study duration and number of intersections matched to ADT
-    print(f'\nApproximate study duration: {years:.2f} years')
-    print(f'Intersections matched to ADT: {len(merged):,}')
-
+    print(f'\nCrash study start date: {start_date}')
+    print(f'Crash study end date: {end_date}')
+    print(f'Approximate study duration: {years:.2f} years')
+    print(f'Intersections retained after ADT filtering: {len(merged):,}')
+    print(f'Initial match percentage: {match_percentage:.2f}%')
+    print(f'Filtered percentage of crash intersections: {len(merged) / len(counts) * 100:.2f}%')
     # Print the top 10 intersections ranked by crashes per million vehicles
-    print('\nTop 10 by crashes per million estimated vehicles:')
+    print('\nTop 10 by crashes per million estimated vehicles (unfiltered):')
     print(top.to_string(index=False, float_format=lambda x: f'{x:.3f}'))
-
     # Create labels combining street names and boroughs for the graph
     labels = top['STREET_A'] + ' / ' + top['STREET_B'] + ' (' + top['BOROUGH'] + ')'
-
     # Create a horizontal bar chart to compare the top 10 intersections
     fig, ax = plt.subplots(figsize=(12, 7))
     ax.barh(labels.iloc[::-1], top['CRASHES_PER_MILLION_VEHICLES'].iloc[::-1])
-
     # Add the x-axis label and graph title
     ax.set_xlabel('Crashes per million estimated vehicles')
     ax.set_title('Top 10 NYC intersections by traffic-normalized crash frequency')
-
     # Add grid lines to make the graph easier to read
     ax.grid(axis='x', alpha=0.25)
-
     # Adjust the graph layout to prevent labels from being cut off
     fig.tight_layout()
-
     # Save the graph to the figures folder
     fig.savefig(OUT / 'question2_intersections.png', dpi=180)
-
-    # Display the graph
+    # Perform multivariate linear regression using ADT and borough location
+    merged = multivariate_regression(merged)
+    # Save the complete intersection analysis and regression results
+    merged.to_csv(OUT / 'question2_results.csv', index=False)
+    # Save the top 10 traffic-normalized intersections
+    top.to_csv(OUT / 'question2_top10.csv', index=False)
+    # Print the location of the generated graphs and results
+    print(f'\nResults saved to: {OUT}')
+    # Display all generated graphs
     plt.show()
-
-    # Print limitations of the traffic-normalized crash calculations
-    print('\nCaution: this is an approximate exposure measure, not a validated intersection crash rate.')
-    print('ADT should cover the same dates and all entering approaches; verify street matches.')
-
-
 # Run the main function when this script is executed
 if __name__ == '__main__':
     main()

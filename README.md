@@ -343,6 +343,17 @@ Due to these limitations, the results should be considered approximate represent
 
 As seen above the program successfully analyzes NYC motor vehicle collision data to identify cyclist fatalities and injury-only crashes across the five boroughs. By using Python functions such as Pandas and Matplotlib, the program efficiently processes a large dataset, calculates the required statistics, ranks boroughs, and presents the findings through graphical comparisons, which provides insight into the distribution of cyclist crashes across NYC boroughs. As anticipated, the two boroughs with the most crashes are the two most common and busy boroughs (Brooklyn and Manhattan), with more traffic activities, congested intersections, limited and narrow spaces, population density and bicycle usage in NYC. 
 
+## Project and Course Reflection
+
+## Alex Otti
+This project and course was a valuable opportunity to learn and apply the programming and signal-processing concepts learned throughout the course to a practical engineering problem. Developing a Python programs to analyze course projects such as Covid data, guitar recordings, and of course NYC collision data. One of the biggest surprises was how much information is contained within a data set and how codes are able to filter and manipulate such large data to solve, graph and calculate solutions.
+
+Throughout the course assignments and projects, I learned the importance of understanding the dataset before choosing an analysis method. Selecting an appropriate processing technique was not always straightforward, and I had to consider which information on the data set that would influence the results. Some assignments required more troubleshooting than expected, particularly when dealing with file paths, unfamiliar Python libraries, and errors in code. However, these challenges helped me sharpen my skills and I learned a lot from those problems.
+
+The project helped me grow my Python programming skills, particularly in using libraries such as NumPy, SciPy, Pandas, and Matplotlib. I became more comfortable troubleshooting errors, organizing code into functions, working with file paths, and interpreting numerical results and graphs. I also improved my ability to approach problems systematically rather than immediately trying to write code without fully understanding the data or the expected outcome.
+
+In terms of study and work habits, the course taught me the importance of patience, consistency, and problem-solving. I learned that errors are a normal part of programming and that understanding why something does not work is just as important as finding a solution. I also recognized the value of starting assignments early and allowing enough time to test and refine my work. I found that the assignments were a great way to practice what is being taught in class and to help prepare for the larger cumulative assignments and project. 
+
 ## ACTIONS THAT NEED TO BE COMPLETED:
 
 ## REFERENCES:

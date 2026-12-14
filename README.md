@@ -354,6 +354,10 @@ The project helped me grow my Python programming skills, particularly in using l
 
 In terms of study and work habits, the course taught me the importance of patience, consistency, and problem-solving. I learned that errors are a normal part of programming and that understanding why something does not work is just as important as finding a solution. I also recognized the value of starting assignments early and allowing enough time to test and refine my work. I found that the assignments were a great way to practice what is being taught in class and to help prepare for the larger cumulative assignments and project. 
 
+Anndrew Fricke
+
+This course has tuaght me lots of valuable skills with python and helped me expand upon my base of pythong understanding. Using python to disect real world data like in our cullimanting assigsments gave me a scope to see how these skills can be applied to a variety of problems and applications. It also taught me avenues for finding documentation on things I didn;t understnad and how to follow the documentation, which will be useful in the future even with different coding langues. This project helped teach me how to take a massive chunk of data and break it into workable parts to get actually useful information out of it. The project also imppoved my underingstanding of Numpy, Pandas and matplot, understandnign how each of them can be used to solve problems. Overall, As I contiune with the rest of my course load here at JMU, not only will my understanding of python help me, but the useful problem solving skills that I learned in this class will aid me towards graduation. 
+
 ## ACTIONS THAT NEED TO BE COMPLETED:
 
 ## REFERENCES:

@@ -358,6 +358,11 @@ Anndrew Fricke
 
 This course has tuaght me lots of valuable skills with python and helped me expand upon my base of pythong understanding. Using python to disect real world data like in our cullimanting assigsments gave me a scope to see how these skills can be applied to a variety of problems and applications. It also taught me avenues for finding documentation on things I didn;t understnad and how to follow the documentation, which will be useful in the future even with different coding langues. This project helped teach me how to take a massive chunk of data and break it into workable parts to get actually useful information out of it. The project also imppoved my underingstanding of Numpy, Pandas and matplot, understandnign how each of them can be used to solve problems. This problem taught me a lot in the way of problem solving, having to seek out information on things I didn't understand at the time. Furthermore, this showed me how there can be mutupple different way to accomplish the same goal. Overall, the problem sovling skills and information I learned im this class will contiune to aid me the rest of my time at JMU.
 
+## Josh Hostetter
+Overall, I enjoyed applying computational methods to a real-world transportation engineering problem. I was surprised by the amount of data cleaning required to combine the collision and traffic datasets and how significantly low traffic estimates affected our results. I learned the importance of data normalization, sensitivity analysis, and recognizing the limitations of a dataset. If I were to complete this assignment again, I would evaluate the datasets more thoroughly beforehand and establish a clearer methodology to reduce debugging and improve efficiency.
+
+Throughout this semester, I have become more confident in my Python programming, data analysis, and problem-solving abilities. My work habits have improved, especially when breaking complex problems into smaller tasks, although I could still improve my time management. The lectures, labs, and assignments prepared me well for the final project, and I appreciated being able to investigate a topic related to civil engineering. I would recommend incorporating more examples of cleaning and combining large real-world datasets to better prepare students for similar projects.
+
 ## ACTIONS THAT NEED TO BE COMPLETED:
 
 ## REFERENCES:
